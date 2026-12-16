@@ -116,7 +116,7 @@
         <div id="btnA1IRRContainer" class="flex justify-center w-full my-4">
             <button onclick="openA1IRRModal()" class="flex items-center gap-2 text-xs px-2.5 py-1 rounded-full font-mono font-bold text-orange-400 bg-orange-500/10 border border-orange-500/20 hover:bg-orange-500/20 transition-all cursor-pointer">
                 <i class="fas fa-search"></i>
-                CONSULTA A1IRR
+                CONSULTA CRÉDITO DISPONÍVEL (TODOS OS PI)
             </button>
         </div>
 
@@ -203,7 +203,7 @@
     <div class="modal30-content" style="border-color: rgba(249, 115, 22, 0.45); max-width: 1000px;">
         <div class="modal30-header" style="border-bottom-color: #1e3050;">
             <div class="flex justify-between items-start gap-4">
-                <div><p class="text-[10px] font-bold uppercase text-orange-400"><i class="fas fa-search mr-1"></i> Consulta Específica</p><h3 class="text-base font-display font-bold text-white">Dados A1IRR</h3></div>
+                <div><p class="text-[10px] font-bold uppercase text-orange-400"><i class="fas fa-search mr-1"></i> Consulta Específica</p><h3 class="text-base font-display font-bold text-white">Crédito Disponível — Todos os PI</h3></div>
                 <button onclick="closeA1IRRModal()" class="w-8 h-8 rounded-full flex items-center justify-center bg-slate-800 text-slate-400 hover:text-white"><i class="fas fa-times text-sm"></i></button>
             </div>
         </div>
@@ -412,11 +412,14 @@
             for (let j = startA1; j <= endA1; j++) a1irrHeaders.push(headers[j] || `Col ${j}`);
             for (let i = 1; i < allRows.length; i++) {
                 const row = allRows[i]; if (row.length <= IDX_CURR_PI) continue;
-                if (String(row[IDX_CURR_PI] || '').trim() === 'A1IRR') {
+                const piVal = String(row[IDX_CURR_PI] || '').trim();
+                if (piVal && piVal !== 'Total' && piVal !== 'undefined' && piVal !== 'PI') {
                     let extracted = []; for (let j = startA1; j <= endA1; j++) extracted.push(row[j] || ''); a1irrData.push(extracted);
                 }
             }
-            window._a1irrData = { headers: a1irrHeaders, rows: a1irrData };
+            a1irrData.sort((a, b) => String(a[IDX_CURR_PI - startA1]).localeCompare(String(b[IDX_CURR_PI - startA1]), 'pt-BR'));
+            window._a1irrData = { headers: a1irrHeaders, rows: a1irrData, piCol: IDX_CURR_PI - startA1 };
+            window._creditPiFilter = '';
             
             renderCreditAlertPanel(allCreditAlerts); 
             renderEmpenhoAlertPanel(allEmpenhoAlerts); 
@@ -437,15 +440,19 @@
         btn.disabled=false; icon.className='fas fa-sync-alt';
     }
     
-    function openA1IRRModal() {
+    function openA1IRRModal() { window._creditPiFilter = ''; renderCreditModal(); document.getElementById('modalA1IRR').classList.remove('hidden'); document.body.classList.add('modal-active'); }
+    function setCreditPiFilter(pi) { window._creditPiFilter = pi; renderCreditModal(); }
+    function renderCreditModal() {
         const data = window._a1irrData, container = document.getElementById('modalA1IRRContent');
-        if (!data || !data.rows || data.rows.length === 0) { container.innerHTML = '<div class="text-center p-8 text-slate-500">Nenhum registro encontrado com o filtro PI = A1IRR.</div>'; } 
-        else {
-            let html = '<table class="alert-table w-full text-left"><thead><tr>'; data.headers.forEach(h => { html += `<th class="px-3 py-2">${escapeHtml(h)}</th>`; }); html += '</tr></thead><tbody>';
-            data.rows.forEach(row => { html += '<tr class="border-b border-slate-700/50 hover:bg-orange-500/5">'; for (let i = 0; i < row.length; i++) { let val = row[i] || '—'; if (i === 9 && val !== '—') { const numVal = parseMoney(val); if(!isNaN(numVal)) val = formatMoney(numVal); } html += `<td class="px-3 py-2 text-xs text-slate-300 font-mono whitespace-nowrap">${escapeHtml(val)}</td>`; } html += '</tr>'; });
-            html += '</tbody></table>'; container.innerHTML = html;
-        }
-        document.getElementById('modalA1IRR').classList.remove('hidden'); document.body.classList.add('modal-active');
+        if (!data || !data.rows || data.rows.length === 0) { container.innerHTML = '<div class="text-center p-8 text-slate-500">Nenhum registro de crédito disponível encontrado.</div>'; return; }
+        const piCol = data.piCol, sel = window._creditPiFilter || '';
+        const pis = [...new Set(data.rows.map(r => String(r[piCol] || '').trim()))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+        const chip = (label, val) => `<button onclick="setCreditPiFilter('${escapeHtml(val)}')" class="text-[10px] px-2.5 py-1 rounded-full font-mono font-bold border transition-all cursor-pointer ${sel === val ? 'bg-orange-500/30 text-orange-300 border-orange-500/50' : 'text-slate-400 bg-slate-800/40 border-slate-700/50 hover:bg-orange-500/10'}">${escapeHtml(label)}</button>`;
+        let html = '<div class="flex flex-wrap gap-2 p-3 border-b border-slate-700/50">' + chip('TODOS (' + data.rows.length + ')', '') + pis.map(p => chip(p + ' (' + data.rows.filter(r => String(r[piCol] || '').trim() === p).length + ')', p)).join('') + '</div>';
+        const rows = sel ? data.rows.filter(r => String(r[piCol] || '').trim() === sel) : data.rows;
+        html += '<table class="alert-table w-full text-left"><thead><tr>'; data.headers.forEach(h => { html += `<th class="px-3 py-2">${escapeHtml(h)}</th>`; }); html += '</tr></thead><tbody>';
+        rows.forEach(row => { html += '<tr class="border-b border-slate-700/50 hover:bg-orange-500/5">'; for (let i = 0; i < row.length; i++) { let val = row[i] || '—'; if (i === 9 && val !== '—') { const numVal = parseMoney(val); if(!isNaN(numVal)) val = formatMoney(numVal); } html += `<td class="px-3 py-2 text-xs text-slate-300 font-mono whitespace-nowrap">${escapeHtml(val)}</td>`; } html += '</tr>'; });
+        html += '</tbody></table>'; container.innerHTML = html;
     }
     function closeA1IRRModal() { document.getElementById('modalA1IRR').classList.add('hidden'); document.body.classList.remove('modal-active'); }
 
