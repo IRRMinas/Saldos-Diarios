@@ -72,6 +72,10 @@
         .modal30-content { background: linear-gradient(135deg, #0d1626 0%, #0f1e38 100%); border: 1px solid rgba(6,182,212,0.3); border-radius: 20px; width: 100%; max-width: 750px; max-height: 85vh; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 40px 80px -20px rgba(0,0,0,0.8); animation: scaleUp 0.22s ease-out; }
         .modal30-header { padding: 20px 24px 16px; border-bottom: 1px solid #1e3050; flex-shrink: 0; }
         .modal30-body { padding: 16px 24px 20px; overflow-y: auto; flex: 1; }
+        .credit-modal-table { max-height: calc(92vh - 170px); }
+        .credit-modal-table .alert-table { table-layout: auto; width: 100%; }
+        .credit-modal-table .alert-table thead th { padding: 12px 16px; font-size: 11px; }
+        .credit-modal-table .alert-table tbody td { padding: 14px 16px; font-size: 13px; }
         .modal30-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 10px; margin-bottom: 6px; background: rgba(10,22,40,0.6); border: 1px solid #1e3050; }
         .modal30-row:hover { background: rgba(6,182,212,0.05); border-color: rgba(6,182,212,0.2); }
         .text-right { text-align: right; }
@@ -200,14 +204,14 @@
 </div>
 
 <div id="modalA1IRR" class="modal30 hidden" onclick="if(event.target===this) closeA1IRRModal()">
-    <div class="modal30-content" style="border-color: rgba(249, 115, 22, 0.45); max-width: 1000px;">
+    <div class="modal30-content" style="border-color: rgba(249, 115, 22, 0.45); max-width: 1500px; width: 96vw; max-height: 92vh;">
         <div class="modal30-header" style="border-bottom-color: #1e3050;">
             <div class="flex justify-between items-start gap-4">
                 <div><p class="text-[10px] font-bold uppercase text-orange-400"><i class="fas fa-search mr-1"></i> Consulta Específica</p><h3 class="text-base font-display font-bold text-white">Crédito Disponível — Todos os PI</h3></div>
                 <button onclick="closeA1IRRModal()" class="w-8 h-8 rounded-full flex items-center justify-center bg-slate-800 text-slate-400 hover:text-white"><i class="fas fa-times text-sm"></i></button>
             </div>
         </div>
-        <div class="modal30-body"><div id="modalA1IRRContent" class="table-wrap rounded-xl border border-slate-700/50 bg-slate-800/20"></div></div>
+        <div class="modal30-body"><div id="modalA1IRRContent" class="table-wrap credit-modal-table rounded-xl border border-slate-700/50 bg-slate-800/20"></div></div>
     </div>
 </div>
 
@@ -451,7 +455,7 @@
         let html = '<div class="flex flex-wrap gap-2 p-3 border-b border-slate-700/50">' + chip('TODOS (' + data.rows.length + ')', '') + pis.map(p => chip(p + ' (' + data.rows.filter(r => String(r[piCol] || '').trim() === p).length + ')', p)).join('') + '</div>';
         const rows = sel ? data.rows.filter(r => String(r[piCol] || '').trim() === sel) : data.rows;
         html += '<table class="alert-table w-full text-left"><thead><tr>'; data.headers.forEach(h => { html += `<th class="px-3 py-2">${escapeHtml(h)}</th>`; }); html += '</tr></thead><tbody>';
-        rows.forEach(row => { html += '<tr class="border-b border-slate-700/50 hover:bg-orange-500/5">'; for (let i = 0; i < row.length; i++) { let val = row[i] || '—'; if (i === 9 && val !== '—') { const numVal = parseMoney(val); if(!isNaN(numVal)) val = formatMoney(numVal); } html += `<td class="px-3 py-2 text-xs text-slate-300 font-mono whitespace-nowrap">${escapeHtml(val)}</td>`; } html += '</tr>'; });
+        rows.forEach(row => { html += '<tr class="border-b border-slate-700/50 hover:bg-orange-500/5">'; for (let i = 0; i < row.length; i++) { let val = row[i] || '—'; if (i === 9 && val !== '—') { const numVal = parseMoney(val); if(!isNaN(numVal)) val = formatMoney(numVal); } html += `<td class="px-3 py-2 text-slate-300 font-mono whitespace-nowrap">${escapeHtml(val)}</td>`; } html += '</tr>'; });
         html += '</tbody></table>'; container.innerHTML = html;
     }
     function closeA1IRRModal() { document.getElementById('modalA1IRR').classList.add('hidden'); document.body.classList.remove('modal-active'); }
